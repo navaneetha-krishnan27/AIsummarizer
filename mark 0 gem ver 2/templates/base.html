@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Document Summarizer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
+    <style>
+        /* --- NEW: FIXED NAVBAR SETTINGS --- */
+        .navbar {
+            position: sticky;      /* Makes the navbar stick to the top */
+            top: 0;                /* zero pixels from the top */
+            z-index: 1000;         /* Ensures it stays on top of scrolling text */
+            width: 100%;
+            background-color: #2c3e50; /* Default color (Dark Blue) so content doesn't show through */
+            color: white;          /* Ensure text is white */
+            padding: 15px;         /* Add some spacing if missing from style.css */
+            box-sizing: border-box; /* Ensures padding doesn't widen the bar */
+            display: flex;         /* Keep layout consistent */
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: bold;
+        }
+
+        /* Navbar Settings Buttons */
+        .settings-controls {
+            display: inline-flex;
+            gap: 5px;
+            margin-left: 15px;
+            padding-left: 15px;
+            border-left: 1px solid #ccc;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 4px 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* --- DARK MODE GLOBAL STYLES --- */
+        body.dark-mode {
+            background-color: #121212 !important;
+            color: #e0e0e0 !important;
+        }
+
+        /* Navbar in Dark Mode */
+        body.dark-mode .navbar {
+            background-color: #1f1f1f !important;
+            border-bottom: 1px solid #333;
+        }
+
+        body.dark-mode .navbar a {
+            color: #ecf0f1 !important;
+        }
+
+        /* Containers & Panels */
+        body.dark-mode .container, 
+        body.dark-mode .panel, 
+        body.dark-mode .summary-content,
+        body.dark-mode .upload-container,
+        body.dark-mode #chat-box,
+        body.dark-mode .scroll-content,
+        body.dark-mode .chat-section {
+            background-color: #1e1e1e !important;
+            color: #e0e0e0 !important;
+            border-color: #444 !important;
+            box-shadow: 0 4px 10px rgba(255,255,255,0.05) !important;
+        }
+
+        /* --- UNIVERSAL TEXT FIX FOR DARK MODE --- */
+        body.dark-mode h1, 
+        body.dark-mode h2, 
+        body.dark-mode h3, 
+        body.dark-mode h4, 
+        body.dark-mode h5, 
+        body.dark-mode h6,
+        body.dark-mode p,
+        body.dark-mode label,
+        body.dark-mode span,
+        body.dark-mode div,
+        body.dark-mode li,
+        body.dark-mode small {
+            color: #e0e0e0 !important;
+        }
+
+        /* Inputs & Tables */
+        body.dark-mode input, 
+        body.dark-mode select, 
+        body.dark-mode textarea {
+            background-color: #2d2d2d !important;
+            color: white !important;
+            border: 1px solid #444 !important;
+        }
+
+        body.dark-mode ::placeholder {
+            color: #bbb !important;
+            opacity: 1;
+        }
+
+        body.dark-mode table th {
+            background-color: #2d2d2d !important;
+            color: #fff !important;
+        }
+        
+        body.dark-mode table td {
+            border-bottom: 1px solid #444 !important;
+            color: #ddd !important;
+        }
+
+        /* Messages */
+        body.dark-mode .msg.bot {
+            background-color: #333 !important;
+            color: #eee !important;
+        }
+        body.dark-mode .msg.user {
+             color: white !important; 
+        }
+        
+        /* Links */
+        body.dark-mode a {
+            color: #64b5f6 !important; 
+        }
+
+        /* BUTTONS */
+        body.dark-mode a.btn, 
+        body.dark-mode button.btn {
+            color: white !important;
+            text-decoration: none !important;
+        }
+
+        /* WARNING NOTE */
+        body.dark-mode .warning-box {
+            background-color: #3e3000 !important;
+            color: #ffd700 !important;
+            border-color: #665c00 !important;
+        }
+        
+        /* NAVBAR LINKS OVERRIDE */
+        body.dark-mode .navbar a {
+            color: #ecf0f1 !important;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo" style="font-size: 20px; font-weight: bold;">📄 AI Summarizer</div>
+        <div class="links" style="display: flex; align-items: center;">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('history') }}">History</a>
+                <a href="{{ url_for('profile') }}">User</a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('signup') }}">Signup</a>
+            {% endif %}
+
+            <div class="settings-controls">
+                <button class="nav-btn" onclick="zoomOut()" title="Zoom Out">A-</button>
+                <button class="nav-btn" onclick="zoomIn()" title="Zoom In">A+</button>
+                <button class="nav-btn" onclick="toggleTheme()" title="Toggle Theme">🌙/☀️</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert">{{ messages[0] }}</div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        let currentZoom = 1;
+        function zoomIn() {
+            if (currentZoom < 1.5) {
+                currentZoom += 0.1;
+                document.body.style.zoom = currentZoom;
+            }
+        }
+        function zoomOut() {
+            if (currentZoom > 0.7) {
+                currentZoom -= 0.1;
+                document.body.style.zoom = currentZoom;
+            }
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            if (document.body.classList.contains('dark-mode')) {
+                localStorage.setItem('theme', 'dark');
+            } else {
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        window.onload = function() {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+        }
+    </script>
+</body>
+</html>

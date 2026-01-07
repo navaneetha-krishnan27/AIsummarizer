@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="result-header">
+    <h2 style="text-align: center; color: #2c3e50;">Summary: {{ filename }}</h2>
+    <div class="stats-bar" style="text-align:center; color:#555;">
+        <span><strong>Total Words:</strong> {{ analysis.word_count }}</span> |
+        <span><strong>Keywords:</strong> {{ analysis.keywords[:5]|join(', ') }}</span>
+    </div>
+    
+    {% if language and language != 'en' %}
+    <div class="warning-box" style="text-align: center; margin-top: 10px; padding: 10px; background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; border-radius: 5px; max-width: 600px; margin-left: auto; margin-right: auto;">
+        <strong>Note:</strong> You are viewing a translated summary. Please use the <strong>Download Word</strong> option, as PDF download is supported only for English.
+    </div>
+    {% endif %}
+</div>
+
+<div class="main-layout">
+    
+    <div class="panel left-panel">
+        <h3>Original Document</h3>
+        <div class="scroll-content" id="originalText" style="
+            background: #f9f9f9; 
+            padding: 15px; 
+            border: 1px solid #ddd; 
+            height: 500px; 
+            overflow-y: auto; 
+            font-family: monospace; 
+            white-space: pre-wrap;
+            font-size: 14px;
+            color: #333;">
+            {{ original }}
+        </div> 
+    </div>
+
+    <div class="panel right-panel">
+        <h3>Generated Summary</h3>
+        <div class="summary-content" style="background: white; padding: 20px; border-radius: 8px; height: 500px; overflow-y: auto; border: 1px solid #ddd;">
+            
+            {% for title in summary_dict|sort %}
+                <div class="unit-block" style="margin-bottom: 25px;">
+                    <h4 style="color: #2980b9; border-bottom: 2px solid #eee; padding-bottom: 5px; margin-bottom: 10px;">
+                        {{ title }}
+                    </h4>
+                    
+                    <div style="color: #333; line-height: 1.6;">
+                        {% if summary_dict[title] is iterable and summary_dict[title] is not string %}
+                            <ul style="padding-left: 20px;">
+                                {% for point in summary_dict[title] %}
+                                    <li style="margin-bottom: 8px;">{{ point }}</li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p style="text-align: justify;">{{ summary_dict[title] }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+            
+        </div>
+        
+        <div style="margin-top: 20px; text-align: center; display: flex; justify-content: center; gap: 15px;">
+            
+            {% if not language or language == 'en' %}
+                <a href="{{ url_for('download_pdf', id=summary_id) }}" class="btn" style="background-color: #e74c3c; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px;">Download PDF</a>
+            {% endif %}
+            
+            <a href="{{ url_for('download_word', id=summary_id) }}" class="btn" style="background-color: #2980b9; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px;">Download Word</a>
+            
+            <a href="{{ url_for('dashboard') }}" class="btn" style="background-color: #7f8c8d; color: white; padding: 10px 15px; text-decoration: none; border-radius: 5px;">New Upload</a>
+        </div>
+    </div>
+</div>
+
+<div class="chat-section" style="margin-top: 30px; padding: 20px; background: white; border-radius: 10px; border: 1px solid #ddd;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Chat with Document</h3>
+        <button onclick="clearChat()" class="btn" style="background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 12px;">Clear Chat</button>
+    </div>
+    
+    <p style="font-size: 13px; color: #666; margin-bottom: 10px; font-style: italic;">
+        <strong>How it works:</strong> This AI assistant answers questions strictly based on the content of the uploaded document. It does not look up information from the internet.
+    </p>
+
+    <div id="chat-box" style="height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px; background: #fff;">
+        {% if chat_history %}
+            {% for msg in chat_history %}
+                {% if msg.sender == 'user' %}
+                    <div class='msg user'><strong>You:</strong> {{ msg.message }}</div>
+                {% else %}
+                    <div class='msg bot' style="background-color: #f1f1f1; color: #333;"><strong>AI:</strong> {{ msg.message }}</div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    </div>
+    
+    <div class="chat-input-area" style="display: flex; gap: 10px;">
+        <input type="text" id="userQuestion" placeholder="Ask a question about the document..." style="flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+        <input type="hidden" id="summaryId" value="{{ summary_id }}">
+        <button onclick="askQuestion()" class="btn" style="background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Ask</button>
+    </div>
+</div>
+
+<script>
+async function askQuestion() {
+    let question = document.getElementById('userQuestion').value;
+    let context = document.getElementById('originalText').innerText;
+    let summaryId = document.getElementById('summaryId').value;
+    let chatBox = document.getElementById('chat-box');
+
+    if (!question) return;
+
+    chatBox.innerHTML += `<div class='msg user'><strong>You:</strong> ${question}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    let response = await fetch('/chat_api', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            question: question, 
+            context: context, 
+            summary_id: summaryId 
+        })
+    });
+    let data = await response.json();
+
+    chatBox.innerHTML += `<div class='msg bot' style="background-color: #f1f1f1; color: #333;"><strong>AI:</strong> ${data.answer}</div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+    
+    document.getElementById('userQuestion').value = '';
+}
+
+// NEW FUNCTION: CLEAR CHAT
+async function clearChat() {
+    if(!confirm("Are you sure you want to clear the chat history?")) return;
+    
+    let summaryId = document.getElementById('summaryId').value;
+    
+    // Call the backend to delete messages
+    await fetch(`/clear_chat/${summaryId}`, { method: 'POST' });
+    
+    // Clear the UI
+    document.getElementById('chat-box').innerHTML = '';
+}
+</script>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="upload-container" style="max-width: 600px; margin: 40px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+    <h2 style="text-align: center; margin-bottom: 20px; color: #2c3e50;">Upload Document</h2>
+    
+    <form action="/dashboard" method="POST" enctype="multipart/form-data">
+        
+        <div class="form-group" style="margin-bottom: 20px;">
+            <label for="file" style="display: block; font-weight: bold; margin-bottom: 10px;">Select File (PDF, DOCX, TXT):</label>
+            <input type="file" name="file" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+
+        <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+            <div style="flex: 1;">
+                <label for="length" style="font-weight: bold;">Summary Length:</label>
+                <select name="length" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc;">
+                    <option value="short">Small (approx 20 lines)</option>
+                    <option value="medium" selected>Medium (approx 60 lines)</option>
+                    <option value="long">Large (approx 120 lines)</option>
+                </select>
+            </div>
+
+            <div style="flex: 1;">
+                <label for="style" style="font-weight: bold;">Format Style:</label>
+                <select name="style" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc;">
+                    <option value="paragraph" selected>Narrative Paragraphs</option>
+                    <option value="bullets">Bullet Points</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 25px;">
+            <label for="language" style="font-weight: bold;">Output Language:</label>
+            <select name="language" style="width: 100%; padding: 10px; margin-top: 5px; border-radius: 5px; border: 1px solid #ccc;">
+                <option value="en" selected>English</option>
+                <option value="ta">Tamil (தமிழ்)</option>
+                <option value="hi">Hindi (हिंदी)</option>
+            </select>
+            <small style="color: #666; display: block; margin-top: 5px;">* Note: Translated summaries can be downloaded as Word documents.</small>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 16px; background-color: #27ae60; color: white; border: none; border-radius: 5px; cursor: pointer; transition: background 0.3s;">
+            Generate Summary
+        </button>
+    </form>
+</div>
+{% endblock %}

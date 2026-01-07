@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="upload-container" style="max-width: 500px; margin: 40px auto; padding: 30px; background: white; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+    <h2 style="text-align: center; color: #2c3e50; margin-bottom: 30px;">User Profile</h2>
+    
+    <div style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #eee;">
+        <label style="font-weight: bold; color: #7f8c8d; display: block; font-size: 0.9em; margin-bottom: 5px;">Username</label>
+        <div style="font-size: 1.2em; color: #2c3e50;">{{ current_user.username }}</div>
+    </div>
+
+    <div style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #eee;">
+        <label style="font-weight: bold; color: #7f8c8d; display: block; font-size: 0.9em; margin-bottom: 5px;">Email Address</label>
+        <div style="font-size: 1.2em; color: #2c3e50;">{{ current_user.email }}</div>
+    </div>
+
+    <div style="margin-bottom: 20px;">
+        <label style="font-weight: bold; color: #7f8c8d; display: block; font-size: 0.9em; margin-bottom: 5px;">Date of Birth</label>
+        <div style="font-size: 1.2em; color: #2c3e50;">{{ current_user.dob }}</div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="{{ url_for('dashboard') }}" class="btn" style="background: #3498db; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Back to Dashboard</a>
+    </div>
+</div>
+{% endblock %}
